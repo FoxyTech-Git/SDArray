@@ -1,8 +1,6 @@
 /*
- * 05_FullDemo — полная демонстрация всех возможностей библиотеки SDArray.
- * Показывает работу пакетного режима (beginBatch/endBatch), одиночного чтения/записи,
- * копирования элементов, работы с типами int, float, пользовательскими структурами (struct)
- * и удаления файлов с SD-карты.
+ * 05_FullDemo — Complete showcase of all SDArray methods and supported data types:
+ * int, float, custom structs, subscript [] operator, batch mode, exists(), length(), and remove().
  */
 
 #include <SPI.h>
@@ -22,65 +20,65 @@ SDArray<LogEntry> logArr("logs.bin", 100);
 
 void setup() {
   Serial.begin(9600);
-  while (!Serial) { ; } // Ждём подключения USB-порта (актуально для плат с нативным USB: Leonardo, Micro, ESP32-S2/S3)
+  while (!Serial) { ; } // Wait for native USB serial port connection
 
   if (!SD.begin(CS_PIN)) {
-    Serial.println(F("Ошибка инициализации SD!")); // Макрос F() хранит строку во Flash-памяти вместо ОЗУ
+    Serial.println(F("SD card initialization failed!")); // F() stores string in Flash instead of RAM
     return;
   }
-  Serial.println(F("SD-карта готова.\n"));
+  Serial.println(F("SD card ready.\n"));
 
   intArr.remove();
   floatArr.remove();
   logArr.remove();
 
-  // --- 1. ЗАПОЛНЕНИЕ В ЦИКЛЕ ---
-  Serial.println(F("Заполняем ints.bin..."));
+  // --- 1. FAST LOOP FILLING ---
+  Serial.println(F("Filling ints.bin..."));
   
-  intArr.beginBatch(); // Открываем файл 1 раз на весь цикл для ускорения записи
+  intArr.beginBatch(); // Open file once for the entire loop
   for (uint32_t i = 0; i < intArr.length(); i++) {
     intArr[i] = i * 10;
   }
-  intArr.endBatch();   // Сбрасываем буфер на карту и закрываем файл
+  intArr.endBatch();   // Flush buffer and close file
 
   /* 
-  // СТАНДАРТНЫЙ ДОЛГИЙ СПОСОБ (файл открывается и закрывается на каждой итерации, ~25-30 сек):
+  // STANDARD SLOW METHOD (opens and closes the file on every iteration, ~25-30 sec):
   for (uint32_t i = 0; i < intArr.length(); i++) {
     intArr[i] = i * 10;
   }
   */
   
-  Serial.println(F("Готово!\n"));
+  Serial.println(F("Done!\n"));
 
-  // --- 2. ЧТЕНИЕ, ПЕРЕЗАПИСЬ И КОПИРОВАНИЕ ---
-  Serial.print(F("intArr[1234] до изменения: "));
-  Serial.println((int)intArr[1234]); // Явное приведение (int), так как Serial.println не знает, какой тип выбрать для Proxy-объекта
+  // --- 2. READING, UPDATING, AND COPYING ---
+  Serial.print(F("intArr[1234] before update: "));
+  Serial.println((int)intArr[1234]); // Explicit (int) cast required for Proxy object in Serial.println()
 
   intArr[1234] = 9999;
   intArr[1235] = intArr[1234];
 
-  Serial.print(F("intArr[1234] после изменения: "));
+  Serial.print(F("intArr[1234] after update: "));
   Serial.println((int)intArr[1234]);
-  Serial.print(F("intArr[1235] после копирования: "));
+  Serial.print(F("intArr[1235] after copy: "));
   Serial.println((int)intArr[1235]);
 
-  // --- 3. РАБОТА С FLOAT ---
+  // --- 3. WORKING WITH FLOAT ---
   floatArr[10] = 36.6;
   Serial.print(F("\nfloatArr[10]: "));
   Serial.println((float)floatArr[10]);
 
-  // --- 4. РАБОТА СО СТРУКТУРОЙ ---
-  logArr[5] = LogEntry{170000500, 22.8}; // Составной литерал: создаём и передаём структуру на лету без объявления переменной
+  // --- 4. WORKING WITH STRUCT ---
+  logArr[5] = LogEntry{170000500, 22.8}; // Compound literal creates and passes struct inline
   LogEntry readRecord = logArr[5];
-  Serial.print(F("\nlogArr[5] -> Время: "));
+  Serial.print(F("\nlogArr[5] -> Time: "));
   Serial.print(readRecord.timestamp);
-  Serial.print(F(", Температура: "));
+  Serial.print(F(", Temp: "));
   Serial.println(readRecord.temperature);
 
-  // --- 5. УДАЛЕНИЕ ---
-  Serial.println(F("\nУдаляем временный файл floats.bin..."));
+  // --- 5. REMOVING FILE ---
+  Serial.println(F("\nRemoving temporary file floats.bin..."));
   if (floatArr.remove()) {
-    Serial.println(F("Файл floats.bin успешно удален."));
+    Serial.println(F("File floats.bin successfully removed."));
   }
 }
 

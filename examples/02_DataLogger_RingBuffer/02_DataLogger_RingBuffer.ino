@@ -1,7 +1,7 @@
 /*
- * 02_DataLogger_RingBuffer — пример реализации кольцевого буфера для логгера.
- * Записывает структуры с показаниями датчика в массив фиксированного размера (10 записей).
- * При достижении конца массива запись автоматически начинается заново с индекса 0.
+ * 02_DataLogger_RingBuffer — Continuous sensor data logger using a fixed-size ring buffer
+ * on an SD card. When the buffer reaches the end, it wraps around using the modulo (%) operator
+ * and overwrites the oldest entries without overflowing the SD card.
  */
 
 #include <SPI.h>
@@ -9,43 +9,48 @@
 #include <SDArray.h>
 
 #define CS_PIN 10
-#define BUFFER_SIZE 10
+#define MAX_RECORDS 50
 
-struct SensorLog {
+struct SensorRecord {
   uint32_t timeMs;
-  int analogVal;
+  int sensorValue;
 };
 
-SDArray<SensorLog> ringLog("ring.bin", BUFFER_SIZE);
+SDArray<SensorRecord> ringLog("ringlog.bin", MAX_RECORDS);
+uint32_t writeIndex = 0;
 
 void setup() {
   Serial.begin(9600);
-  while (!Serial) { ; }
+  while (!Serial) { ; } // Wait for native USB serial port connection
 
   if (!SD.begin(CS_PIN)) {
-    Serial.println(F("Ошибка SD!"));
+    Serial.println(F("SD card initialization failed!")); // F() stores string in Flash memory
     return;
   }
 
-  ringLog.remove();
-
-  Serial.println(F("Запись 15 показаний в кольцевой буфер на 10 ячеек..."));
-  for (uint32_t i = 0; i < 15; i++) {
-    uint32_t ringIndex = i % BUFFER_SIZE; // Остаток от деления (%) зацикливает индекс от 0 до BUFFER_SIZE - 1
-    ringLog[ringIndex] = SensorLog{millis(), analogRead(A0)}; // Составной литерал: создание структуры на лету
-    delay(50);
-  }
-
-  Serial.println(F("\nАктуальные данные в кольцевом буфере:"));
-  for (uint32_t i = 0; i < BUFFER_SIZE; i++) {
-    SensorLog item = ringLog[i];
-    Serial.print(F("["));
-    Serial.print(i);
-    Serial.print(F("] Время: "));
-    Serial.print(item.timeMs);
-    Serial.print(F(" мс | Значение A0: "));
-    Serial.println(item.analogVal);
-  }
+  ringLog.remove(); // Start with a clean log file
+  Serial.println(F("Ring buffer logger started..."));
 }
 
-void loop() {}
+void loop() {
+  // Simulate reading an analog sensor on pin A0
+  int reading = analogRead(A0);
+
+  // Modulo (%) wraps writeIndex back to 0 once it reaches MAX_RECORDS
+  uint32_t slot = writeIndex % MAX_RECORDS;
+
+  // Compound literal creates and passes the struct directly without a temporary variable
+  ringLog[slot] = SensorRecord{millis(), reading};
+
+  // Read back the stored record to verify
+  SensorRecord saved = ringLog[slot];
+  Serial.print(F("Slot ["));
+  Serial.print(slot);
+  Serial.print(F("] -> Time: "));
+  Serial.print(saved.timeMs);
+  Serial.print(F(" ms, Value: "));
+  Serial.println(saved.sensorValue);
+
+  writeIndex++;
+  delay(1000);
+}

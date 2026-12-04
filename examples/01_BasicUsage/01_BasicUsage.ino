@@ -1,7 +1,6 @@
 /*
- * 01_BasicUsage — минимальный базовый пример работы с библиотекой SDArray.
- * Показывает создание виртуального массива на SD-карте, запись одного значения
- * по индексу и его последующее чтение без использования ОЗУ.
+ * 01_BasicUsage — Minimal example demonstrating single-element write and read
+ * on an SD card using standard [] subscript syntax without consuming RAM.
  */
 
 #include <SPI.h>
@@ -10,21 +9,25 @@
 
 #define CS_PIN 10
 
-SDArray<int> numbers("basic.bin", 100);
+// Create a virtual array of 1000 integers stored in "basic.bin"
+SDArray<int> arr("basic.bin", 1000);
 
 void setup() {
   Serial.begin(9600);
-  while (!Serial) { ; } // Ждём подключения USB-порта (актуально для плат с нативным USB)
+  while (!Serial) { ; } // Wait for native USB serial port connection (Leonardo, Micro, ESP32-S2/S3)
 
   if (!SD.begin(CS_PIN)) {
-    Serial.println(F("Ошибка инициализации SD!")); // Макрос F() хранит строку во Flash-памяти вместо ОЗУ
+    Serial.println(F("SD card initialization failed!")); // F() macro stores string literals in Flash instead of RAM
     return;
   }
 
-  numbers[42] = 777;          // Запись числа 777 в 42-ю ячейку на SD-карте
-  int value = numbers[42];    // Чтение числа обратно в переменную
+  // Write a value directly to index 42
+  arr[42] = 12345;
 
-  Serial.print(F("Значение в ячейке 42: "));
+  // Read the value back into a standard variable
+  int value = arr[42];
+
+  Serial.print(F("Value at index 42: "));
   Serial.println(value);
 }
 

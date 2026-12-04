@@ -1,7 +1,7 @@
 /*
- * SDArray.h — шаблонная библиотека для хранения больших массивов на SD-карте.
- * Позволяет работать с массивами любых типов (int, float, struct) через оператор [],
- * практически не расходуя оперативную память (RAM) микроконтроллера.
+ * SDArray.h — Template-based Arduino library for storing virtual arrays on an SD card.
+ * Allows reading, writing, and indexing large arrays of any data type (int, float, struct)
+ * directly on the SD card with minimal RAM usage via standard [] operator overloading.
  */
 
 #ifndef SDARRAY_H
@@ -18,6 +18,7 @@ class SDArray {
     File _batchFile;
     bool _isBatch = false;
 
+    // Helper proxy class to distinguish between reading (T x = arr[i]) and writing (arr[i] = x)
     class Proxy {
       private:
         SDArray<T>& _arr;
@@ -26,21 +27,25 @@ class SDArray {
       public:
         Proxy(SDArray<T>& arr, uint32_t index) : _arr(arr), _index(index) {}
 
+        // Triggered on assignment: arr[i] = val;
         Proxy& operator=(T val) {
           _arr.write(_index, val);
           return *this;
         }
 
+        // Triggered on copying between cells: arr[i] = arr[j];
         Proxy& operator=(const Proxy& other) {
           _arr.write(_index, (T)other);
           return *this;
         }
 
+        // Triggered on reading: T x = arr[i];
         operator T() const {
           return _arr.read(_index);
         }
     };
 
+    // Expands the file with zero bytes if targetPos is beyond the current end of file
     void _ensureSpace(File& file, uint32_t targetPos) {
       uint32_t currentSize = file.size();
       if (targetPos > currentSize) {
@@ -55,16 +60,19 @@ class SDArray {
   public:
     SDArray(const char* filename, uint32_t size) : _filename(filename), _size(size) {}
 
+    // Subscript operator [] overloading
     Proxy operator[](uint32_t index) {
       return Proxy(*this, index);
     }
 
+    // Opens the file in persistent read/write mode for fast bulk operations inside loops
     bool beginBatch() {
       if (!SD.exists(_filename)) {
         File f = SD.open(_filename, FILE_WRITE);
         if (!f) return false;
         f.close();
       }
+      // Open with O_READ | O_WRITE (excluding O_APPEND so seek() works properly on AVR)
       _batchFile = SD.open(_filename, O_READ | O_WRITE);
       if (_batchFile) {
         _isBatch = true;
@@ -73,6 +81,7 @@ class SDArray {
       return false;
     }
 
+    // Flushes data to the SD card and closes the batch file
     void endBatch() {
       if (_isBatch) {
         _batchFile.close();
@@ -80,6 +89,7 @@ class SDArray {
       }
     }
 
+    // Reads a single element at the given index
     T read(uint32_t index) {
       T val = T();
       if (index >= _size) return val;
@@ -101,6 +111,7 @@ class SDArray {
       return val;
     }
 
+    // Writes or updates a single element at the given index
     bool write(uint32_t index, T val) {
       if (index >= _size) return false;
       uint32_t pos = index * sizeof(T);
@@ -128,14 +139,17 @@ class SDArray {
       return true;
     }
 
+    // Returns the configured array length
     uint32_t length() {
       return _size;
     }
 
+    // Checks if the backing file exists on the SD card
     bool exists() {
       return SD.exists(_filename);
     }
 
+    // Deletes the backing file from the SD card
     bool remove() {
       return SD.remove(_filename);
     }

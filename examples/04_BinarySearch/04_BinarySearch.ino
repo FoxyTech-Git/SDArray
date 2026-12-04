@@ -1,8 +1,7 @@
 /*
- * 04_BinarySearch — пример быстрого бинарного поиска (O(log N)) по массиву на SD-карте.
- * Заполняет отсортированный массив на 1500 элементов и находит нужные значения
- * максимум за 11 чтений с карты вместо полного перебора. Также демонстрирует возврат -1,
- * если искомое значение отсутствует в массиве.
+ * 04_BinarySearch — Fast O(log N) binary search over a sorted 1500-element array
+ * stored on an SD card. Finds any target value in at most 11 SD reads instead of scanning
+ * all 1500 elements sequentially. Returns -1 if the target value is not found.
  */
 
 #include <SPI.h>
@@ -10,28 +9,32 @@
 #include <SDArray.h>
 
 #define CS_PIN 10
-#define ARR_LEN 1500
+#define ARRAY_LEN 1500
 
-SDArray<int> sortedArr("search.bin", ARR_LEN);
+SDArray<int> sortedArr("bsearch.bin", ARRAY_LEN);
 
-// Функция бинарного поиска: возвращает индекс элемента или -1, если элемент не найден
-int32_t binarySearchSD(int target) { // Используем знаковый int32_t, чтобы иметь возможность вернуть -1
+// Signed int32_t is used so 'right' can safely go below 0 (-1) without unsigned underflow
+int32_t binarySearchSD(int target) {
   int32_t left = 0;
-  int32_t right = sortedArr.length() - 1;
+  int32_t right = (int32_t)sortedArr.length() - 1;
 
+  sortedArr.beginBatch(); // Keep file open during search steps
   while (left <= right) {
-    int32_t mid = left + (right - left) / 2; // Защита от переполнения при сложении границ
+    int32_t mid = left + (right - left) / 2;
     int midVal = sortedArr[mid];
 
     if (midVal == target) {
-      return mid; // Элемент найден
-    } else if (midVal < target) {
+      sortedArr.endBatch();
+      return mid;
+    }
+    if (midVal < target) {
       left = mid + 1;
     } else {
       right = mid - 1;
     }
   }
-  return -1; // Элемент отсутствует в массиве
+  sortedArr.endBatch();
+  return -1; // Target not found
 }
 
 void setup() {
@@ -39,43 +42,40 @@ void setup() {
   while (!Serial) { ; }
 
   if (!SD.begin(CS_PIN)) {
-    Serial.println(F("Ошибка SD!"));
+    Serial.println(F("SD card initialization failed!"));
     return;
   }
 
   sortedArr.remove();
 
-  Serial.println(F("Заполняем отсортированный массив на 1500 элементов..."));
+  // Populate sorted array with multiples of 5: 0, 5, 10, 15 ... 7495
+  Serial.println(F("Generating sorted array..."));
   sortedArr.beginBatch();
-  for (uint32_t i = 0; i < ARR_LEN; i++) {
-    sortedArr[i] = i * 5; // Записываем числа кратные 5: 0, 5, 10, 15 ... 7495
+  for (uint32_t i = 0; i < ARRAY_LEN; i++) {
+    sortedArr[i] = i * 5;
   }
-
-  // 1. Поиск существующего числа (6170 = 1234 * 5)
-  int target1 = 6170;
-  int32_t foundIndex1 = binarySearchSD(target1);
-  Serial.print(F("Поиск числа "));
-  Serial.print(target1);
-  Serial.print(F(" -> Индекс: "));
-  Serial.println(foundIndex1); // Выведет 1234
-
-  // 2. Поиск числа внутри диапазона, которого нет в массиве (не кратно 5 -> вернёт -1)
-  int target2 = 6172;
-  int32_t foundIndex2 = binarySearchSD(target2);
-  Serial.print(F("Поиск числа "));
-  Serial.print(target2);
-  Serial.print(F(" (отсутствует) -> Индекс: "));
-  Serial.println(foundIndex2); // Гарантированно выведет -1
-
-  // 3. Поиск числа за пределами верхней границы массива (максимум 7495 -> вернёт -1)
-  int target3 = 9999;
-  int32_t foundIndex3 = binarySearchSD(target3);
-  Serial.print(F("Поиск числа "));
-  Serial.print(target3);
-  Serial.print(F(" (вне диапазона) -> Индекс: "));
-  Serial.println(foundIndex3); // Гарантированно выведет -1
-
   sortedArr.endBatch();
+
+  // Case 1: Search for an existing value (6170 -> index 1234)
+  int target1 = 6170;
+  Serial.print(F("Searching for "));
+  Serial.print(target1);
+  Serial.print(F(" -> Index: "));
+  Serial.println(binarySearchSD(target1));
+
+  // Case 2: Search for a missing value between steps (6172 is not divisible by 5 -> returns -1)
+  int target2 = 6172;
+  Serial.print(F("Searching for "));
+  Serial.print(target2);
+  Serial.print(F(" (not in array) -> Index: "));
+  Serial.println(binarySearchSD(target2));
+
+  // Case 3: Search for a value out of upper bounds (9999 > 7495 -> returns -1)
+  int target3 = 9999;
+  Serial.print(F("Searching for "));
+  Serial.print(target3);
+  Serial.print(F(" (out of bounds) -> Index: "));
+  Serial.println(binarySearchSD(target3));
 }
 
 void loop() {}

@@ -1,3 +1,5 @@
+**English** | [Русский](README_RU.md)
+
 # SDArray
 
 A lightweight template-based Arduino library that allows you to create and use large arrays of any data type (`int`, `float`, `long`, `struct`) directly on an **SD card**, using virtually no microcontroller RAM.
@@ -10,9 +12,8 @@ A lightweight template-based Arduino library that allows you to create and use l
 * **Automatic File Expansion:** Allows writing data to any arbitrary index even on an empty or newly created file.
 
 ## Installation
-1. Download the repository as a `.zip` archive (or install via the **Arduino Library Manager**).
-2. In Arduino IDE, go to: **Sketch -> Include Library -> Add .ZIP Library...**
-3. Select the downloaded archive.
+1. Search for **`SDArray`** in the **Arduino Library Manager** and click **Install**.
+2. Alternatively, download the repository as a `.zip` archive and go to **Sketch -> Include Library -> Add .ZIP Library...** in Arduino IDE.
 
 ## Quick Start
 
@@ -36,8 +37,8 @@ void setup() {
   myArr.endBatch();
 
   // Single-element update and read
-  myArr = 9999;
-  int val = myArr;
+  myArr[1234] = 9999;
+  int val = myArr[1234];
   Serial.println(val); // Prints 9999
 }
 
