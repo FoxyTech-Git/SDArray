@@ -1,0 +1,21 @@
+#######################################
+# Syntax Coloring Map For SDArray
+#######################################
+
+#######################################
+# Datatypes (KEYWORD1)
+#######################################
+
+SDArray	KEYWORD1
+
+#######################################
+# Methods and Functions (KEYWORD2)
+#######################################
+
+beginBatch	KEYWORD2
+endBatch	KEYWORD2
+read	KEYWORD2
+write	KEYWORD2
+length	KEYWORD2
+exists	KEYWORD2
+remove	KEYWORD2
